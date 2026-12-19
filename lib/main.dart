@@ -10,6 +10,7 @@ import 'storage.dart';
 import 'files.dart';
 import 'upstream/month_range.dart';
 part 'pages.dart';
+part 'statistics.dart';
 part 'compact.dart';
 part 'actions.dart';
 
@@ -107,6 +108,9 @@ class Screen extends State<Home> with WidgetsBindingObserver {
   DateTime date = DateTime.now();
   DateTimeRange? custom;
   String statType = expense;
+  int rankMode = 0, trendMode = 0;
+  bool rankExpanded = false;
+  ((String, DateTime, DateTime), int)? trendSelection;
   final input = TextEditingController();
   LocalTextParser parser = LocalTextParser([], {});
   List<String> get books => {

@@ -1,9 +1,24 @@
 {
   "checkUpdates": "Check for updates",
-  "versionHint": "Version 1.0.3 · View latest in browser",
+  "versionHint": "Version 1.0.4 · View latest in browser",
   "openFailed": "Cannot open downloads. Check browser settings.",
-  "aboutTitle": "About Jigezhang · 1.0.3",
-  "version": "1.0.3 · Local edition",
+  "aboutTitle": "About Jigezhang · 1.0.4",
+  "version": "1.0.4 · Local edition",
   "emptyRecords": "No records yet",
-  "noMatchingRecords": "No matching records"
+  "noMatchingRecords": "No matching records",
+  "daily": "Daily",
+  "monthly": "Monthly",
+  "yearly": "Yearly",
+  "expense": "Expenses",
+  "income": "Income",
+  "balance": "Balance",
+  "trend": "trend",
+  "single": "Single",
+  "ranking": "ranking",
+  "expandAll": "Expand",
+  "collapse": "Collapse",
+  "billSummary": "Summary",
+  "date": "Date",
+  "total": "Total",
+  "dailyAverage": "Daily-average"
 }

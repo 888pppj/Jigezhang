@@ -1,9 +1,24 @@
 {
   "checkUpdates": "检查更新",
-  "versionHint": "当前版本 1.0.3 · 浏览器查看最新版",
+  "versionHint": "当前版本 1.0.4 · 浏览器查看最新版",
   "openFailed": "未能打开下载页，请检查浏览器设置",
-  "aboutTitle": "关于记个账 · 1.0.3",
-  "version": "1.0.3 · 本地版",
+  "aboutTitle": "关于记个账 · 1.0.4",
+  "version": "1.0.4 · 本地版",
   "emptyRecords": "暂无记录",
-  "noMatchingRecords": "没有匹配的记录"
+  "noMatchingRecords": "没有匹配的记录",
+  "daily": "每日",
+  "monthly": "每月",
+  "yearly": "每年",
+  "expense": "支出",
+  "income": "收入",
+  "balance": "结余",
+  "trend": "趋势",
+  "single": "单笔",
+  "ranking": "排行",
+  "expandAll": "展开全部",
+  "collapse": "收起",
+  "billSummary": "账单汇总",
+  "date": "日期",
+  "total": "总计",
+  "dailyAverage": "日均"
 }

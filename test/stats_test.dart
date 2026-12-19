@@ -8,6 +8,27 @@ import 'package:jigezhang/ledger.dart';
 import 'package:jigezhang/main.dart';
 
 void main() {
+  test('自然日与跨月汇总', () {
+    final d = DateTime(2024, 2, 29);
+    final rows = [
+      Bill(time: d, value: 2300),
+      Bill(time: d, value: 300, type: income)
+    ];
+    final m = StatSeries(
+        DateTime(2024, 2), DateTime(2024, 3), DateTime(2024, 2, 19), rows);
+    expect(m.elapsed, 19);
+    expect(m.buckets.length, 29);
+    expect(m.buckets.last.amount(2), -2000);
+    expect(m.buckets.first.amount(2), 0);
+    final y = StatSeries(DateTime(2024), DateTime(2025), DateTime(2025), rows);
+    expect(y.elapsed, 366);
+    expect(y.buckets.length, 12);
+    expect(y.buckets[1].received, 300);
+    expect(
+        StatSeries(DateTime(2024), DateTime(2025), DateTime(2023), []).elapsed,
+        0);
+  });
+
   testWidgets('统计页四分类、日期和收支切换', (t) async {
     final dir =
         await t.runAsync(() => Directory.systemTemp.createTemp('jg-stats-'));
@@ -82,7 +103,7 @@ void main() {
         img.dispose();
       });
     }
-    await t.tap(find.text('收入').last);
+    await t.tap(find.text('收入').hitTestable().last);
     await t.pumpAndSettle();
     expect(find.text('收入分类构成'), findsOneWidget);
     expect(find.text('100.00%'), findsOneWidget);
@@ -100,6 +121,67 @@ void main() {
     await t.tap(find.text('周'));
     await t.pumpAndSettle();
     expect(state.period, 0);
+    t.view.physicalSize = const Size(320, 720);
+    state.refresh(() {
+      state.date = DateTime(2024, 2, 18);
+      state.period = 1;
+      state.all = [
+        for (int i = 1; i <= 6; i++)
+          Bill(
+              time: state.date,
+              cat: '餐饮',
+              sub: '早餐',
+              note: '早餐第$i笔',
+              value: i * 100),
+        Bill(time: state.date, cat: '工资', type: income, value: 1200),
+        Bill(time: state.date, cat: '转账', type: transfer, value: 99999),
+        Bill(time: state.date, cat: '其他', extra: {'计入收支': '否'}, value: 99999),
+        Bill(time: state.date, book: '其他', value: 99999),
+      ];
+    });
+    await t.pumpAndSettle();
+    Future<void> show(Finder f) async {
+      await t.scrollUntilVisible(f, 120,
+          scrollable: find.byType(Scrollable).first);
+      await t.pumpAndSettle();
+    }
+
+    await show(find.text('每日支出趋势'));
+    await t.tap(find.text('结余').hitTestable().last);
+    await t.pumpAndSettle();
+    expect(find.text('每日结余趋势'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('trend-17')));
+    await t.pumpAndSettle();
+    expect(find.text('结余 −¥ 9.00'), findsOneWidget);
+    await t.tap(find.text('结余 −¥ 9.00'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('7 笔'), findsOneWidget);
+    Navigator.of(t.element(find.byType(TextField))).pop();
+    await t.pumpAndSettle();
+    await show(find.text('单笔支出排行'));
+    expect(find.text('早餐第6笔'), findsOneWidget);
+    await t.tap(find.text('收入').hitTestable().first);
+    await t.pumpAndSettle();
+    expect(find.text('单笔收入排行'), findsOneWidget);
+    expect(find.text('工资'), findsOneWidget);
+    await t.tap(find.text('支出').hitTestable().first);
+    await t.pumpAndSettle();
+    await show(find.text('展开全部'));
+    await t.tap(find.text('展开全部'));
+    await t.pumpAndSettle();
+    expect(find.text('早餐第1笔'), findsOneWidget);
+    await show(find.text('收起'));
+    await t.tap(find.text('收起'));
+    await t.pumpAndSettle();
+    await show(find.text('日均'));
+    expect(find.text('¥ 0.72'), findsOneWidget);
+    expect(find.text('−¥ 0.31'), findsOneWidget);
+    await show(find.text('02.18'));
+    await t.tap(find.text('02.18'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('7 笔'), findsOneWidget);
+    Navigator.of(t.element(find.byType(TextField))).pop();
+    await t.pumpAndSettle();
     await t.pumpWidget(const SizedBox.shrink());
     await t.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 300)));

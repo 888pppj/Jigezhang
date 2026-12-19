@@ -306,10 +306,10 @@ extension Pages on Screen {
       _ => custom!.start
     };
     final end = switch (period) {
-      0 => start.add(const Duration(days: 7)),
+      0 => DateTime(start.year, start.month, start.day + 7),
       1 => periodContaining(date, 1).end,
       2 => DateTime(date.year + 1),
-      _ => custom!.end.add(const Duration(days: 1))
+      _ => DateTime(custom!.end.year, custom!.end.month, custom!.end.day + 1)
     };
     final rows = records
         .where(
@@ -318,14 +318,20 @@ extension Pages on Screen {
     final inc = total(rows, income),
         out = total(rows, expense),
         sum = total(rows, statType);
-    final groups = <String, List<Bill>>{}, trend = <int, int>{};
+    final groups = <String, List<Bill>>{};
     for (final b in rows.where((b) => b.type == statType)) {
       (groups[b.cat] ??= []).add(b);
-      trend.update(
-          period == 2 ? b.time.month : b.time.difference(start).inDays + 1,
-          (v) => v + b.value,
-          ifAbsent: () => b.value);
     }
+    final series = StatSeries(start, end, DateTime.now(), rows);
+    final rankType = rankMode == 0 ? expense : income;
+    final ranked = rows.where((b) => b.type == rankType).toList()
+      ..sort((a, b) {
+        final result = b.value.compareTo(a.value);
+        return result == 0 ? b.time.compareTo(a.time) : result;
+      });
+    final visible = series.buckets.reversed
+        .where((v) => !v.date.isAfter(series.today) || v.bills.isNotEmpty)
+        .toList();
     final cats = groups.entries
         .map((e) => (e.key, total(e.value, statType), e.value))
         .toList()
@@ -347,179 +353,243 @@ extension Pages on Screen {
       (income, inc, orange),
       ('结余', inc - out, green)
     ];
-    return ListView(
-        padding: const EdgeInsets.fromLTRB(16, 2, 16, 20),
-        children: [
-          pill(['周', '月', '年', '自定义'], period, (i) async {
-            if (i == 3) {
-              final r = await showDateRangePicker(
-                  context: context,
-                  firstDate: DateTime(1900),
-                  lastDate: DateTime(2200, 12, 31),
-                  initialDateRange: custom);
-              if (r == null || !mounted) return;
-              custom = r;
-            }
-            refresh(() => period = i);
-          }),
-          Row(children: [
-            IconButton(
-                onPressed: period == 3 ? null : () => move(-1),
-                icon: const Icon(Icons.chevron_left, color: gray)),
-            Expanded(
-                child: Center(
-                    child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: txt(title, period == 1 || period == 2 ? 15 : 13,
-                            ink, true)))),
-            IconButton(
-                onPressed: period == 3 ? null : () => move(1),
-                icon: const Icon(Icons.chevron_right, color: gray))
-          ]),
-          card(
-              Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 9),
-                  child: Row(children: [
-                    for (final e in totals) ...[
-                      if (e != totals.first)
-                        Container(
-                            width: 1,
-                            height: 30,
-                            color: const Color(0xffeeeeef)),
-                      Expanded(
-                          child: Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 4),
-                              child: Column(children: [
-                                txt(e.$1, 12, gray),
-                                const SizedBox(height: 3),
-                                FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: txt(price(e.$2), 14, e.$3, true))
-                              ])))
-                    ]
-                  ])),
-              p: 7),
-          gap,
-          card(Column(children: [
+    return CustomScrollView(slivers: [
+      SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
+          sliver: SliverList.list(children: [
+            pill(['周', '月', '年', '自定义'], period, (i) async {
+              if (i == 3) {
+                final r = await showDateRangePicker(
+                    context: context,
+                    firstDate: DateTime(1900),
+                    lastDate: DateTime(2200, 12, 31),
+                    initialDateRange: custom);
+                if (r == null || !mounted) return;
+                custom = r;
+              }
+              refresh(() => period = i);
+            }),
             Row(children: [
+              IconButton(
+                  onPressed: period == 3 ? null : () => move(-1),
+                  icon: const Icon(Icons.chevron_left, color: gray)),
               Expanded(
-                  child: FittedBox(
-                      alignment: Alignment.centerLeft,
-                      fit: BoxFit.scaleDown,
-                      child: txt('$statType分类构成', 14, ink, true))),
-              SizedBox(
-                  width: 118,
-                  child: pill(
-                      [expense, income],
-                      statType == expense ? 0 : 1,
-                      (i) =>
-                          refresh(() => statType = i == 0 ? expense : income),
-                      compact: true))
+                  child: Center(
+                      child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: txt(
+                              title,
+                              period == 1 || period == 2 ? 15 : 13,
+                              ink,
+                              true)))),
+              IconButton(
+                  onPressed: period == 3 ? null : () => move(1),
+                  icon: const Icon(Icons.chevron_right, color: gray))
             ]),
-            if (sum == 0)
-              Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: txt('该时段暂无$statType', 13, gray))
-            else ...[
-              SizedBox(
-                  height: 182,
-                  width: double.infinity,
-                  child: CustomPaint(
-                      painter: Ring(weights, [for (final c in cats) c.$1]),
-                      child: Center(
-                          child: SizedBox(
-                              width: 82,
-                              child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    txt(statType, 11.5, gray),
-                                    FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: txt(price(sum), 14, ink, true))
-                                  ]))))),
-              for (int i = 0; i < cats.length; i++)
-                InkWell(
-                    onTap: () => lookup(cats[i].$3, cats[i].$1),
-                    child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 50),
-                        child: Row(children: [
-                          SizedBox(
-                              width: 38,
-                              child: Text(emoji(cats[i].$1),
-                                  style: const TextStyle(
-                                      fontSize: 20,
-                                      fontFamily: 'Noto Color Emoji'))),
-                          Expanded(
-                              child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                Row(children: [
-                                  Flexible(
-                                      child: Text(cats[i].$1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w600,
-                                              color: ink))),
-                                  const SizedBox(width: 5),
-                                  txt('${(weights[i] * 100).toStringAsFixed(2)}%',
-                                      11, gray)
-                                ]),
-                                const SizedBox(height: 9),
-                                LinearProgressIndicator(
-                                    value: weights[i],
-                                    minHeight: 5,
-                                    color: tone(i),
-                                    backgroundColor: bg,
-                                    borderRadius: BorderRadius.circular(8))
-                              ])),
-                          const SizedBox(width: 10),
-                          SizedBox(
-                              width: 84,
-                              child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: txt(
-                                            price(cats[i].$2), 13, ink, true)),
-                                    const SizedBox(height: 3),
-                                    txt('${cats[i].$3.length}笔', 11, gray)
-                                  ])),
-                          const Icon(Icons.chevron_right, color: gray, size: 15)
-                        ])))
-            ]
-          ])),
-          if (sum > 0 && period != 3) ...[
-            gap,
             card(
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              txt('$statType趋势', 14, ink, true),
-              gap,
-              Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                for (int i = 1;
-                    i <= (period == 2 ? 12 : end.difference(start).inDays);
-                    i++)
-                  Expanded(
-                      child: Tooltip(
-                          message:
-                              '$i${period == 2 ? "月" : "日"}  ¥${fmt(trend[i] ?? 0)}',
-                          child: Container(
-                              margin: const EdgeInsets.symmetric(horizontal: 1),
-                              height: 2 +
-                                  90 *
-                                      (trend[i] ?? 0) /
-                                      trend.values.reduce(math.max),
-                              decoration: BoxDecoration(
-                                  color: tone(1),
-                                  borderRadius: BorderRadius.circular(6)))))
+                Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 9),
+                    child: Row(children: [
+                      for (final e in totals) ...[
+                        if (e != totals.first)
+                          Container(
+                              width: 1,
+                              height: 30,
+                              color: const Color(0xffeeeeef)),
+                        Expanded(
+                            child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 4),
+                                child: Column(children: [
+                                  txt(e.$1, 12, gray),
+                                  const SizedBox(height: 3),
+                                  FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: txt(price(e.$2), 14, e.$3, true))
+                                ])))
+                      ]
+                    ])),
+                p: 7),
+            gap,
+            card(Column(children: [
+              Row(children: [
+                Expanded(
+                    child: FittedBox(
+                        alignment: Alignment.centerLeft,
+                        fit: BoxFit.scaleDown,
+                        child: txt('$statType分类构成', 14, ink, true))),
+                SizedBox(
+                    width: 118,
+                    child: pill(
+                        [expense, income],
+                        statType == expense ? 0 : 1,
+                        (i) =>
+                            refresh(() => statType = i == 0 ? expense : income),
+                        compact: true))
               ]),
-              txt(period == 2 ? '1月 — 12月' : '${day(start)} 起 · 按天', 12, gray)
-            ]))
-          ]
-        ]);
+              if (sum == 0)
+                Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: txt('该时段暂无$statType', 13, gray))
+              else ...[
+                SizedBox(
+                    height: 182,
+                    width: double.infinity,
+                    child: CustomPaint(
+                        painter: Ring(weights, [for (final c in cats) c.$1]),
+                        child: Center(
+                            child: SizedBox(
+                                width: 82,
+                                child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      txt(statType, 11.5, gray),
+                                      FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: txt(price(sum), 14, ink, true))
+                                    ]))))),
+                for (int i = 0; i < cats.length; i++)
+                  InkWell(
+                      onTap: () => lookup(cats[i].$3, cats[i].$1),
+                      child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 50),
+                          child: Row(children: [
+                            SizedBox(
+                                width: 38,
+                                child: Text(emoji(cats[i].$1),
+                                    style: const TextStyle(
+                                        fontSize: 20,
+                                        fontFamily: 'Noto Color Emoji'))),
+                            Expanded(
+                                child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                  Row(children: [
+                                    Flexible(
+                                        child: Text(cats[i].$1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w600,
+                                                color: ink))),
+                                    const SizedBox(width: 5),
+                                    txt('${(weights[i] * 100).toStringAsFixed(2)}%',
+                                        11, gray)
+                                  ]),
+                                  const SizedBox(height: 9),
+                                  LinearProgressIndicator(
+                                      value: weights[i],
+                                      minHeight: 5,
+                                      color: tone(i),
+                                      backgroundColor: bg,
+                                      borderRadius: BorderRadius.circular(8))
+                                ])),
+                            const SizedBox(width: 10),
+                            SizedBox(
+                                width: 84,
+                                child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: txt(price(cats[i].$2), 13, ink,
+                                              true)),
+                                      const SizedBox(height: 3),
+                                      txt('${cats[i].$3.length}笔', 11, gray)
+                                    ])),
+                            const Icon(Icons.chevron_right,
+                                color: gray, size: 15)
+                          ])))
+              ]
+            ])),
+            gap,
+            trendCard(series, price),
+            gap,
+            Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+                decoration: const BoxDecoration(
+                    color: Colors.white,
+                    borderRadius:
+                        BorderRadius.vertical(top: Radius.circular(16))),
+                child: statHeader(
+                    '单笔${rankType}排行',
+                    [expense, income],
+                    rankMode,
+                    (i) => refresh(() {
+                          rankMode = i;
+                          rankExpanded = false;
+                        }))),
+          ])),
+      SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          sliver: SliverList.builder(
+              itemCount:
+                  rankExpanded ? ranked.length : math.min(5, ranked.length),
+              itemBuilder: (_, i) => rankRow(ranked[i], i, price))),
+      SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          sliver: SliverList.list(children: [
+            Container(
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                    color: Colors.white,
+                    borderRadius:
+                        BorderRadius.vertical(bottom: Radius.circular(16))),
+                child: ranked.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: txt('暂无记录', 13, gray))
+                    : ranked.length > 5
+                        ? TextButton(
+                            onPressed: () =>
+                                refresh(() => rankExpanded = !rankExpanded),
+                            child: Text(rankExpanded ? '收起' : '展开全部'))
+                        : gap),
+            gap,
+            Container(
+                padding: const EdgeInsets.all(15),
+                decoration: const BoxDecoration(
+                    color: Colors.white,
+                    borderRadius:
+                        BorderRadius.vertical(top: Radius.circular(16))),
+                child: txt('账单汇总', 14, ink, true)),
+            summaryLine('日期', [expense, income, '结余'],
+                tinted: true, bold: true),
+            summaryLine('总计', [for (final e in totals) price(e.$2)],
+                bold: true),
+            summaryLine(
+                '日均',
+                [
+                  for (final e in totals)
+                    series.elapsed == 0
+                        ? '—'
+                        : price((e.$2 / series.elapsed).round())
+                ],
+                tinted: true,
+                bold: true),
+          ])),
+      SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          sliver: SliverList.builder(
+              itemCount: visible.length,
+              itemBuilder: (_, i) {
+                final v = visible[i];
+                final label = series.label(v.date);
+                return summaryLine(
+                    label, [for (int k = 0; k < 3; k++) price(v.amount(k))],
+                    tinted: i.isOdd, tap: () => lookup(v.bills, label));
+              })),
+      SliverToBoxAdapter(
+          child: Container(
+              height: 16,
+              margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+              decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius:
+                      BorderRadius.vertical(bottom: Radius.circular(16)))))
+    ]);
   }
 }
 

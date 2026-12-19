@@ -1,9 +1,24 @@
 {
   "checkUpdates": "檢查更新",
-  "versionHint": "目前版本 1.0.3 · 在瀏覽器查看最新版",
+  "versionHint": "目前版本 1.0.4 · 在瀏覽器查看最新版",
   "openFailed": "無法開啟下載頁，請檢查瀏覽器設定",
-  "aboutTitle": "關於記個帳 · 1.0.3",
-  "version": "1.0.3 · 本機版",
+  "aboutTitle": "關於記個帳 · 1.0.4",
+  "version": "1.0.4 · 本機版",
   "emptyRecords": "暫無記錄",
-  "noMatchingRecords": "沒有符合的記錄"
+  "noMatchingRecords": "沒有符合的記錄",
+  "daily": "每日",
+  "monthly": "每月",
+  "yearly": "每年",
+  "expense": "支出",
+  "income": "收入",
+  "balance": "結餘",
+  "trend": "趨勢",
+  "single": "單筆",
+  "ranking": "排行",
+  "expandAll": "展開全部",
+  "collapse": "收起",
+  "billSummary": "帳單彙總",
+  "date": "日期",
+  "total": "總計",
+  "dailyAverage": "日均"
 }

@@ -67,7 +67,7 @@ void main() {
     await close();
     await open('本地备份（最近7份）', 'backup103');
     await close();
-    await open('关于记个账 · 1.0.3', 'about103');
+    await open('关于记个账 · 1.0.4', 'about104');
     for (int i = 0;
         i < 30 && find.byType(SelectableText).evaluate().isEmpty;
         i++) {
@@ -76,7 +76,7 @@ void main() {
       await frame();
     }
     expect(find.byType(SelectableText), findsWidgets);
-    await frame('about103');
+    await frame('about104');
     await close();
     final bill = Bill(
         time: DateTime(2026, 12, 18, 9, 30),
