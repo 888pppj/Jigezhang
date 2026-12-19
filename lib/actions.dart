@@ -4,8 +4,7 @@ extension Actions on Screen {
   Future<bool> ask(String title, String message) async =>
       await showDialog<bool>(
           context: context,
-          builder: (c) =>
-              AlertDialog(title: Text(title), content: Text(message), actions: [
+          builder: (c) => Compact.dialog(title, Text(message), [
                 TextButton(
                     onPressed: () => Navigator.pop(c), child: const Text('取消')),
                 FilledButton(
@@ -17,14 +16,15 @@ extension Actions on Screen {
     String value = initial;
     return showDialog<String>(
         context: context,
-        builder: (c) => AlertDialog(
-                title: Text(title),
-                content: TextFormField(
+        builder: (c) => Compact.dialog(
+                title,
+                TextFormField(
+                    style: Compact.body,
                     initialValue: initial,
                     autofocus: true,
                     maxLength: 24,
                     onChanged: (s) => value = s),
-                actions: [
+                [
                   TextButton(
                       onPressed: () => Navigator.pop(c),
                       child: const Text('取消')),
@@ -43,10 +43,31 @@ extension Actions on Screen {
           showDragHandle: true,
           useSafeArea: true,
           builder: (c) => SafeArea(
-                  child: ListView(shrinkWrap: true, children: [
-                ListTile(title: txt(title, 18, ink, true)),
-                for (final s in choices)
-                  ListTile(title: Text(s), onTap: () => Navigator.pop(c, s))
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                    child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(title,
+                            style: Compact.heading,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis))),
+                Compact.divider,
+                Flexible(
+                    child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: choices.length,
+                        separatorBuilder: (_, i) => const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 16),
+                            child: Compact.divider),
+                        itemBuilder: (_, i) {
+                          final s = choices[i];
+                          return ListTile(
+                              title: Text(s,
+                                  style: Compact.body.copyWith(
+                                      color: s.startsWith('＋') ? blue : ink)),
+                              onTap: () => Navigator.pop(c, s));
+                        }))
               ])));
   Future<void> chooseBook() async {
     final to = await pick('切换账本', [...books, '＋ 新建账本', '重命名当前账本']);
@@ -91,13 +112,19 @@ extension Actions on Screen {
         builder: (ctx) => StatefulBuilder(
             builder: (c, update) => SingleChildScrollView(
                 padding: EdgeInsets.fromLTRB(
-                    20, 0, 20, MediaQuery.viewInsetsOf(c).bottom + 28),
+                    16,
+                    0,
+                    16,
+                    math.max(MediaQuery.viewInsetsOf(c).bottom,
+                            MediaQuery.paddingOf(c).bottom) +
+                        12),
                 child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Row(children: [
-                        txt(existing ? '编辑记录' : '确认记录', 19, ink, true),
+                        Text(existing ? '编辑记录' : '确认记录',
+                            style: Compact.heading),
                         const Spacer(),
                         if (existing)
                           IconButton(
@@ -112,32 +139,28 @@ extension Actions on Screen {
                                   color: Colors.redAccent))
                       ]),
                       if (b.type != transfer)
-                        SegmentedButton<String>(
-                            segments: const [
-                              ButtonSegment(
-                                  value: expense, label: Text(expense)),
-                              ButtonSegment(value: income, label: Text(income))
-                            ],
-                            selected: {
-                              b.type
-                            },
-                            onSelectionChanged: (v) =>
-                                update(() => b.type = v.first)),
+                        pill(
+                            [expense, income],
+                            b.type == expense ? 0 : 1,
+                            (i) => update(
+                                () => b.type = i == 0 ? expense : income)),
                       TextFormField(
                           initialValue: amount,
+                          style: Compact.body,
                           decoration: const InputDecoration(labelText: '金额（元）'),
                           keyboardType: const TextInputType.numberWithOptions(
                               decimal: true),
                           onChanged: (v) => amount = v),
                       TextFormField(
                           initialValue: b.note,
+                          style: Compact.body,
                           decoration: const InputDecoration(labelText: '备注'),
                           onChanged: (s) => b.note = s),
                       if (b.type != transfer)
                         ListTile(
                             contentPadding: EdgeInsets.zero,
                             title: Text(b.cat.isEmpty ? '选择分类' : b.label),
-                            trailing: const Icon(Icons.chevron_right),
+                            trailing: Compact.chevron,
                             onTap: () async {
                               var s =
                                   await pick('分类', ['＋ 新分类', ...categories]);
@@ -154,7 +177,8 @@ extension Actions on Screen {
                           contentPadding: EdgeInsets.zero,
                           title: Text(
                               '${day(b.time)}  ${b.time.toString().substring(11, 16)}'),
-                          trailing: const Icon(Icons.edit_calendar_outlined),
+                          trailing: const Icon(Icons.edit_calendar_outlined,
+                              size: Compact.symbol),
                           onTap: () async {
                             final d = await showDatePicker(
                                 context: c,
@@ -183,6 +207,7 @@ extension Actions on Screen {
                       ExpansionTile(title: const Text('更多信息'), children: [
                         for (final k in ['计入收支', '计入预算'])
                           SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
                               title: Text(k),
                               value: b.extra[k] != '否',
                               onChanged: (v) =>
@@ -192,7 +217,7 @@ extension Actions on Screen {
                             (b.extra[k] ?? '').isNotEmpty))
                           ListTile(title: Text(k), subtitle: Text(b.extra[k]!))
                       ]),
-                      if (warning.isNotEmpty) txt(warning, 14, Colors.red),
+                      if (warning.isNotEmpty) txt(warning, 12, Colors.red),
                       FilledButton(
                           onPressed: () {
                             try {
@@ -395,78 +420,75 @@ extension Actions on Screen {
 
   Widget profile() {
     Widget link(IconData icon, String title, Future<void> Function() fn) =>
-        ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-            leading: Icon(icon, color: blue),
-            title: Text(title),
-            trailing: const Icon(Icons.chevron_right, color: gray),
-            onTap: () => guard(fn));
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      card(Column(children: [
-        link(Icons.book_outlined, '账本管理', chooseBook),
-        ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-            leading: const Icon(Icons.system_update_outlined, color: blue),
-            title: const Text('检查更新'),
-            subtitle: const Text('当前版本 1.0.2 · 浏览器查看最新版',
-                style: TextStyle(fontSize: 12, color: gray)),
-            trailing: const Icon(Icons.open_in_new, size: 18),
-            onTap: () => guard(() async {
-                  if (await bridge.invokeMethod<bool>('openReleases') != true)
-                    tip('未能打开下载页，请检查浏览器设置');
-                })),
-        link(Icons.category_outlined, '分类管理', manage),
-        link(Icons.tune, '自动分类规则', rulesPage),
-        link(Icons.lock_outline, settings['lock'] == true ? '关闭应用锁' : '启用应用锁',
-            lock)
-      ])),
-      gap,
-      card(Column(children: [
-        link(Icons.file_open_outlined, '导入咔皮 Excel 或 CSV', importFile),
-        if ((settings['last'] ?? '') != '')
-          link(Icons.undo, '撤销最近一次导入', () async {
-            final batch = settings['last'];
-            if (await ask('撤销导入？',
-                '删除该批次 ${all.where((b) => b.batch == batch).length} 笔记录，包含此后编辑过的记录。')) {
-              await snapshot();
-              await db.undoImport(batch);
-              await reload();
-              tip('已撤销');
-            }
-          }),
-        link(Icons.ios_share, '导出所有账本', () async {
-          final ext = await pick('导出明细', ['xlsx', 'csv']);
-          if (ext != null) await export(ext);
-        }),
-        link(Icons.save_outlined, '另存完整备份', () => export('jgz')),
-        link(Icons.restore, '从文件恢复', () => restore()),
-        link(Icons.history, '本地备份（最近7份）', () async {
-          final files = backups();
-          final dates =
-              files.map((f) => f.lastModifiedSync().toString()).toList();
-          final choice = await pick('本地备份', ['立即备份', ...dates]);
-          if (choice == '立即备份') {
-            await snapshot();
-            tip('本地备份完成');
-          } else if (choice != null) {
-            await restore(files[dates.indexOf(choice)]);
-          }
-        }),
-      ])),
-      gap,
-      card(link(Icons.info_outline, '关于记个账 · 1.0.2', () async {
-        final license = await rootBundle.loadString('LICENSE-BeeCount.txt');
-        if (!mounted) return;
-        showAboutDialog(
-            context: context,
-            applicationName: '记个账',
-            applicationVersion: '1.0.2 · 本地版',
-            applicationLegalese:
-                '基于 BeeCount 4.1.1\n© 2024-2026 sunxiao (TNT-Likely)',
-            children: [SelectableText(license)]);
-      })),
-      gap,
-      txt('账单仅保存在这台手机。卸载前请另存完整备份，导出的文件未加密，请妥善保管。', 13, gray)
-    ]);
+        Compact.menu(icon, title, () => guard(fn));
+    return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+        children: [
+          Compact.group([
+            link(Icons.book_outlined, '账本管理', chooseBook),
+            Compact.menu(
+                Icons.system_update_outlined,
+                '检查更新',
+                () => guard(() async {
+                      if (await bridge.invokeMethod<bool>('openReleases') !=
+                          true) tip('未能打开下载页，请检查浏览器设置');
+                    }),
+                note: '当前版本 1.0.3 · 浏览器查看最新版'),
+            link(Icons.category_outlined, '分类管理', manage),
+            link(Icons.tune, '自动分类规则', rulesPage),
+            link(Icons.lock_outline,
+                settings['lock'] == true ? '关闭应用锁' : '启用应用锁', lock)
+          ]),
+          Compact.sectionGap,
+          Compact.group([
+            link(Icons.file_open_outlined, '导入咔皮 Excel 或 CSV', importFile),
+            if ((settings['last'] ?? '') != '')
+              link(Icons.undo, '撤销最近一次导入', () async {
+                final batch = settings['last'];
+                if (await ask('撤销导入？',
+                    '删除该批次 ${all.where((b) => b.batch == batch).length} 笔记录，包含此后编辑过的记录。')) {
+                  await snapshot();
+                  await db.undoImport(batch);
+                  await reload();
+                  tip('已撤销');
+                }
+              }),
+            link(Icons.ios_share, '导出所有账本', () async {
+              final ext = await pick('导出明细', ['xlsx', 'csv']);
+              if (ext != null) await export(ext);
+            }),
+            link(Icons.save_outlined, '另存完整备份', () => export('jgz')),
+            link(Icons.restore, '从文件恢复', () => restore()),
+            link(Icons.history, '本地备份（最近7份）', () async {
+              final files = backups();
+              final dates =
+                  files.map((f) => f.lastModifiedSync().toString()).toList();
+              final choice = await pick('本地备份', ['立即备份', ...dates]);
+              if (choice == '立即备份') {
+                await snapshot();
+                tip('本地备份完成');
+              } else if (choice != null) {
+                await restore(files[dates.indexOf(choice)]);
+              }
+            }),
+          ]),
+          Compact.sectionGap,
+          Compact.group([
+            link(Icons.info_outline, '关于记个账 · 1.0.3', () async {
+              final license =
+                  await rootBundle.loadString('LICENSE-BeeCount.txt');
+              if (!mounted) return;
+              showAboutDialog(
+                  context: context,
+                  applicationName: '记个账',
+                  applicationVersion: '1.0.3 · 本地版',
+                  applicationLegalese:
+                      '基于 BeeCount 4.1.1\n© 2024-2026 sunxiao (TNT-Likely)',
+                  children: [SelectableText(license, style: Compact.body)]);
+            })
+          ]),
+          Compact.sectionGap,
+          txt('账单仅保存在这台手机。卸载前请另存完整备份，导出的文件未加密，请妥善保管。', 12, gray)
+        ]);
   }
 }

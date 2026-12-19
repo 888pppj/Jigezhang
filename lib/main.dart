@@ -10,6 +10,7 @@ import 'storage.dart';
 import 'files.dart';
 import 'upstream/month_range.dart';
 part 'pages.dart';
+part 'compact.dart';
 part 'actions.dart';
 
 const blue = Color(0xff2860f5),
@@ -75,21 +76,7 @@ class Personal extends StatelessWidget {
         Locale('en')
       ],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(
-              seedColor: blue, primary: blue, surface: Colors.white),
-          scaffoldBackgroundColor: bg,
-          iconButtonTheme: const IconButtonThemeData(
-              style: ButtonStyle(iconSize: WidgetStatePropertyAll(20))),
-          navigationBarTheme: const NavigationBarThemeData(
-              iconTheme: WidgetStatePropertyAll(IconThemeData(size: 21))),
-          listTileTheme: const ListTileThemeData(
-              titleTextStyle: TextStyle(fontSize: 14, color: ink),
-              iconColor: gray),
-          appBarTheme: const AppBarTheme(
-              backgroundColor: bg, surfaceTintColor: Colors.transparent),
-          dividerColor: bg,
-          dialogTheme: const DialogTheme(backgroundColor: Colors.white)),
+      theme: Compact.theme(),
       home: const Home());
 }
 
@@ -285,6 +272,7 @@ class Screen extends State<Home> with WidgetsBindingObserver {
                         onSubmitted: (_) => submit(),
                         textInputAction: TextInputAction.send,
                         decoration: const InputDecoration(
+                            contentPadding: EdgeInsets.zero,
                             counterText: '',
                             hintStyle: TextStyle(color: gray, fontSize: 14),
                             hintText: '记一笔，例如 咖啡9元',
@@ -306,7 +294,7 @@ class Screen extends State<Home> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     if (!ready)
       return Scaffold(
-          body: Center(child: txt(error.isEmpty ? '正在打开本地账本…' : error)));
+          body: Center(child: txt(error.isEmpty ? '正在打开本地账本…' : error, 14)));
     if (locked)
       return Scaffold(
           body: Center(
@@ -330,7 +318,7 @@ class Screen extends State<Home> with WidgetsBindingObserver {
                 child: SafeArea(
                     bottom: false,
                     child: Column(children: [
-                      if (tab == 1)
+                      if (tab != 0)
                         statsHeader()
                       else
                         Padding(
@@ -340,9 +328,7 @@ class Screen extends State<Home> with WidgetsBindingObserver {
                                 IconButton(
                                     onPressed: () => setState(() => tab = 2),
                                     icon: const Icon(Icons.menu, color: gray)),
-                              Expanded(
-                                  child: txt(
-                                      tab == 0 ? '记个账' : '我的', 19, ink, true)),
+                              Expanded(child: txt('记个账', 18, ink, true)),
                               ConstrainedBox(
                                   constraints: BoxConstraints(
                                       maxWidth:

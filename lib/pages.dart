@@ -10,11 +10,10 @@ extension Pages on Screen {
       contentPadding: EdgeInsets.zero,
       leading: CircleAvatar(
           radius: 16, backgroundColor: bg, child: txt(emoji(b.label), 16)),
-      title: txt(b.name, 14, ink),
+      title: Text(b.name,
+          style: Compact.body, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text('${b.time.toString().substring(11, 16)}  |  ${b.note}',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(color: gray, fontSize: 11.5)),
+          maxLines: 1, overflow: TextOverflow.ellipsis, style: Compact.detail),
       trailing: txt(
           '${b.type == expense ? "−" : b.type == income ? "+" : ""}¥${fmt(b.value)}',
           14,
@@ -40,7 +39,9 @@ extension Pages on Screen {
                               .contains(q))
                       .toList();
                   return Scaffold(
-                      appBar: AppBar(title: Text(title)),
+                      appBar: AppBar(
+                          title: Text(title,
+                              maxLines: 1, overflow: TextOverflow.ellipsis)),
                       body: SafeArea(
                           child: Padding(
                               padding:
@@ -48,33 +49,47 @@ extension Pages on Screen {
                               child: Column(children: [
                                 TextField(
                                     decoration: const InputDecoration(
-                                        prefixIcon: Icon(Icons.search),
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                        border: Compact.field,
+                                        prefixIcon: Icon(Icons.search,
+                                            size: Compact.symbol),
                                         hintText: '搜索日期、备注、分类或金额'),
                                     onChanged: (s) =>
                                         update(() => q = s.trim())),
-                                gap,
+                                Compact.sectionGap,
                                 txt('${found.length} 笔   支出 ${fmt(total(found, expense))}   收入 ${fmt(total(found, income))}',
-                                    14, gray),
+                                    12, gray),
                                 Expanded(
-                                    child: ListView.builder(
-                                        itemCount: found.length,
-                                        itemBuilder: (_, i) => Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
-                                                  if (i == 0 ||
-                                                      day(found[i - 1].time) !=
-                                                          day(found[i].time))
-                                                    Padding(
-                                                        padding:
-                                                            const EdgeInsets
-                                                                .only(top: 14),
-                                                        child: txt(
-                                                            day(found[i].time),
-                                                            13,
-                                                            gray)),
-                                                  item(found[i], pop: true)
-                                                ])))
+                                    child: found.isEmpty
+                                        ? Center(
+                                            child: Text(
+                                                q.isEmpty ? "暂无记录" : "没有匹配的记录",
+                                                style: Compact.detail))
+                                        : ListView.builder(
+                                            itemCount: found.length,
+                                            itemBuilder: (_, i) => Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      if (i == 0 ||
+                                                          day(found[i - 1]
+                                                                  .time) !=
+                                                              day(found[i]
+                                                                  .time))
+                                                        Padding(
+                                                            padding:
+                                                                const EdgeInsets
+                                                                    .only(
+                                                                    top: 12),
+                                                            child: txt(
+                                                                day(found[i]
+                                                                    .time),
+                                                                12,
+                                                                gray)),
+                                                      item(found[i], pop: true)
+                                                    ])))
                               ]))));
                 })));
   }
@@ -179,7 +194,7 @@ extension Pages on Screen {
               if (days.isEmpty)
                 Padding(
                     padding: const EdgeInsets.all(30),
-                    child: txt('本月暂无记录\n在下方输入「咖啡9元」试试', 15, gray))
+                    child: txt('本月暂无记录\n在下方输入「咖啡9元」试试', 13, gray))
             ]);
           final list = days[i - 2], d = list.first.time;
           return Padding(
@@ -209,7 +224,8 @@ extension Pages on Screen {
       width: double.infinity,
       height: 48,
       child: Stack(alignment: Alignment.center, children: [
-        txt('收支统计', 16, blue, true),
+        Text(tab == 1 ? '收支统计' : '我的',
+            style: Compact.heading.copyWith(color: tab == 1 ? blue : ink)),
         Positioned(
             left: 4,
             child: IconButton(
