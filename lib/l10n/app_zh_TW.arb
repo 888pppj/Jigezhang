@@ -1,7 +1,7 @@
 {
   "checkUpdates": "檢查更新",
-  "versionHint": "目前版本 1.0.1 · 在瀏覽器查看最新版",
+  "versionHint": "目前版本 1.0.2 · 在瀏覽器查看最新版",
   "openFailed": "無法開啟下載頁，請檢查瀏覽器設定",
-  "aboutTitle": "關於記個帳 · 1.0.1",
-  "version": "1.0.1 · 本機版"
+  "aboutTitle": "關於記個帳 · 1.0.2",
+  "version": "1.0.2 · 本機版"
 }

@@ -330,37 +330,37 @@ class Screen extends State<Home> with WidgetsBindingObserver {
                 child: SafeArea(
                     bottom: false,
                     child: Column(children: [
-                      Padding(
-                          padding: const EdgeInsets.fromLTRB(6, 4, 16, 2),
-                          child: Row(children: [
-                            if (tab == 1)
-                              IconButton(
-                                  icon: const Icon(Icons.arrow_back),
-                                  onPressed: () => setState(() => tab = 0)),
-                            if (tab == 0)
-                              IconButton(
-                                  onPressed: () => setState(() => tab = 2),
-                                  icon: const Icon(Icons.menu, color: gray)),
-                            Expanded(
-                                child: txt(['记个账', '收支统计', '我的'][tab], 19,
-                                    tab == 1 ? blue : ink, true)),
-                            ConstrainedBox(
-                                constraints: BoxConstraints(
-                                    maxWidth:
-                                        MediaQuery.sizeOf(context).width * .43),
-                                child: TextButton.icon(
-                                    onPressed: () => guard(chooseBook),
-                                    style: TextButton.styleFrom(
-                                        textStyle:
-                                            const TextStyle(fontSize: 13),
-                                        minimumSize: const Size(60, 32),
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 10),
-                                        backgroundColor: Colors.white),
-                                    label: Text(book,
-                                        overflow: TextOverflow.ellipsis),
-                                    icon: const Icon(Icons.expand_more)))
-                          ])),
+                      if (tab == 1)
+                        statsHeader()
+                      else
+                        Padding(
+                            padding: const EdgeInsets.fromLTRB(6, 4, 16, 2),
+                            child: Row(children: [
+                              if (tab == 0)
+                                IconButton(
+                                    onPressed: () => setState(() => tab = 2),
+                                    icon: const Icon(Icons.menu, color: gray)),
+                              Expanded(
+                                  child: txt(
+                                      tab == 0 ? '记个账' : '我的', 19, ink, true)),
+                              ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                      maxWidth:
+                                          MediaQuery.sizeOf(context).width *
+                                              .43),
+                                  child: TextButton.icon(
+                                      onPressed: () => guard(chooseBook),
+                                      style: TextButton.styleFrom(
+                                          textStyle:
+                                              const TextStyle(fontSize: 13),
+                                          minimumSize: const Size(60, 32),
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 10),
+                                          backgroundColor: Colors.white),
+                                      label: Text(book,
+                                          overflow: TextOverflow.ellipsis),
+                                      icon: const Icon(Icons.expand_more)))
+                            ])),
                       if (busy) const LinearProgressIndicator(minHeight: 2),
                       Expanded(
                           child: tab == 0

@@ -408,7 +408,7 @@ extension Actions on Screen {
             contentPadding: const EdgeInsets.symmetric(horizontal: 8),
             leading: const Icon(Icons.system_update_outlined, color: blue),
             title: const Text('检查更新'),
-            subtitle: const Text('当前版本 1.0.1 · 浏览器查看最新版',
+            subtitle: const Text('当前版本 1.0.2 · 浏览器查看最新版',
                 style: TextStyle(fontSize: 12, color: gray)),
             trailing: const Icon(Icons.open_in_new, size: 18),
             onTap: () => guard(() async {
@@ -454,13 +454,13 @@ extension Actions on Screen {
         }),
       ])),
       gap,
-      card(link(Icons.info_outline, '关于记个账 · 1.0.1', () async {
+      card(link(Icons.info_outline, '关于记个账 · 1.0.2', () async {
         final license = await rootBundle.loadString('LICENSE-BeeCount.txt');
         if (!mounted) return;
         showAboutDialog(
             context: context,
             applicationName: '记个账',
-            applicationVersion: '1.0.1 · 本地版',
+            applicationVersion: '1.0.2 · 本地版',
             applicationLegalese:
                 '基于 BeeCount 4.1.1\n© 2024-2026 sunxiao (TNT-Likely)',
             children: [SelectableText(license)]);

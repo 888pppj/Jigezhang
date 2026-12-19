@@ -1,7 +1,7 @@
 {
   "checkUpdates": "Check for updates",
-  "versionHint": "Version 1.0.1 · View latest in browser",
+  "versionHint": "Version 1.0.2 · View latest in browser",
   "openFailed": "Cannot open downloads. Check browser settings.",
-  "aboutTitle": "About Jigezhang · 1.0.1",
-  "version": "1.0.1 · Local edition"
+  "aboutTitle": "About Jigezhang · 1.0.2",
+  "version": "1.0.2 · Local edition"
 }

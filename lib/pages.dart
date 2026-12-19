@@ -205,6 +205,83 @@ extension Pages on Screen {
         });
   }
 
+  Widget statsHeader() => SizedBox(
+      width: double.infinity,
+      height: 48,
+      child: Stack(alignment: Alignment.center, children: [
+        txt('收支统计', 16, blue, true),
+        Positioned(
+            left: 4,
+            child: IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => refresh(() => tab = 0))),
+        Positioned(
+            right: 16,
+            child: ConstrainedBox(
+                constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width * .29),
+                child: TextButton(
+                    onPressed: () => guard(chooseBook),
+                    style: TextButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: ink,
+                        minimumSize: const Size(64, 32),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(9))),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Flexible(
+                          child: Text(book,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12))),
+                      const Icon(Icons.expand_more, size: 16, color: gray)
+                    ]))))
+      ]));
+  Widget pill(List<String> labels, int current, ValueChanged<int> change,
+          {bool compact = false}) =>
+      SizedBox(
+          height: 48,
+          child: Stack(alignment: Alignment.center, children: [
+            Container(
+                height: compact ? 31 : 37,
+                decoration: BoxDecoration(
+                    color: compact ? bg : const Color(0xffe2ecff),
+                    borderRadius: BorderRadius.circular(24))),
+            Row(children: [
+              for (int i = 0; i < labels.length; i++)
+                Expanded(
+                    child: Semantics(
+                        button: true,
+                        selected: i == current,
+                        child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => change(i),
+                            child: Center(
+                                child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 130),
+                                    height: compact ? 25 : 31,
+                                    margin: const EdgeInsets.symmetric(
+                                        horizontal: 3),
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                        color: i != current
+                                            ? Colors.transparent
+                                            : compact
+                                                ? blue
+                                                : Colors.white,
+                                        borderRadius:
+                                            BorderRadius.circular(20)),
+                                    child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: txt(
+                                            labels[i],
+                                            compact ? 11 : 13,
+                                            i == current
+                                                ? (compact ? Colors.white : ink)
+                                                : const Color(0xff72757e),
+                                            i == current)))))))
+            ])
+          ]));
   Widget stats() {
     final start = switch (period) {
       0 => DateTime(date.year, date.month, date.day - date.weekday + 1),
@@ -243,135 +320,190 @@ extension Pages on Screen {
           if (period == 1) date = DateTime(date.year, date.month + n);
           if (period == 2) date = DateTime(date.year + n);
         });
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      SegmentedButton<int>(
-          showSelectedIcon: false,
-          segments: [
-            for (int i = 0; i < 4; i++)
-              ButtonSegment(value: i, label: Text(['周', '月', '年', '自定义'][i]))
-          ],
-          selected: {period},
-          onSelectionChanged: (v) async {
-            if (v.first == 3) {
+    final title = period == 1
+        ? '${date.year}年${date.month}月'
+        : period == 2
+            ? '${date.year}年'
+            : '${day(start)} 至 ${day(end.subtract(const Duration(days: 1)))}';
+    String price(int n) => '${n < 0 ? "−" : ""}¥ ${fmt(n.abs())}';
+    final totals = [
+      (expense, out, blue),
+      (income, inc, orange),
+      ('结余', inc - out, green)
+    ];
+    return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 2, 16, 20),
+        children: [
+          pill(['周', '月', '年', '自定义'], period, (i) async {
+            if (i == 3) {
               final r = await showDateRangePicker(
                   context: context,
                   firstDate: DateTime(1900),
-                  lastDate: DateTime(2200, 12, 31));
-              if (r == null) return;
+                  lastDate: DateTime(2200, 12, 31),
+                  initialDateRange: custom);
+              if (r == null || !mounted) return;
               custom = r;
             }
-            refresh(() => period = v.first);
+            refresh(() => period = i);
           }),
-      gap,
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        IconButton(
-            onPressed: period == 3 ? null : () => move(-1),
-            icon: const Icon(Icons.chevron_left)),
-        Flexible(
-            child: txt(
-                period == 1
-                    ? '${date.year}年${date.month}月'
-                    : period == 2
-                        ? '${date.year}年'
-                        : '${day(start)} 至 ${day(end.subtract(const Duration(days: 1)))}',
-                16,
-                ink,
-                true)),
-        IconButton(
-            onPressed: period == 3 ? null : () => move(1),
-            icon: const Icon(Icons.chevron_right))
-      ]),
-      gap,
-      card(Row(children: [
-        for (final e in [
-          (expense, out, blue),
-          (income, inc, orange),
-          ('结余', inc - out, green)
-        ])
-          Expanded(
-              child: Column(children: [
-            txt(e.$1, 14, gray),
-            FittedBox(child: txt('¥ ${fmt(e.$2)}', 17, e.$3, true))
-          ]))
-      ])),
-      gap,
-      card(Column(children: [
-        Row(children: [
-          Expanded(child: txt('$statType分类构成', 17, ink, true)),
-          for (final t in [expense, income])
-            ChoiceChip(
-                showCheckmark: false,
-                label: Text(t),
-                selected: t == statType,
-                onSelected: (_) => refresh(() => statType = t))
-        ]),
-        gap,
-        if (sum == 0)
-          Padding(
-              padding: const EdgeInsets.all(36),
-              child: txt('该时段暂无$statType', 15, gray))
-        else ...[
-          Center(
-              child: CustomPaint(
-                  painter: Ring(weights),
-                  child: SizedBox.square(
-                      dimension: 194,
-                      child: Center(
-                          child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                            txt(statType, 14, gray),
-                            txt('¥ ${fmt(sum)}', 18, ink, true)
-                          ]))))),
-          gap,
-          for (int i = 0; i < cats.length; i++)
-            ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: txt(emoji(cats[i].$1), 22),
-                title: txt(
-                    '${cats[i].$1}  ${(weights[i] * 100).toStringAsFixed(2)}%',
-                    14,
-                    ink,
-                    true),
-                subtitle: LinearProgressIndicator(
-                    value: weights[i],
-                    color: tone(i),
-                    backgroundColor: bg,
-                    borderRadius: BorderRadius.circular(8)),
-                trailing: Column(mainAxisSize: MainAxisSize.min, children: [
-                  txt('¥ ${fmt(cats[i].$2)}', 15, ink, true),
-                  txt('${cats[i].$3.length}笔  ›', 12, gray)
-                ]),
-                onTap: () => lookup(cats[i].$3, cats[i].$1))
-        ]
-      ])),
-      if (sum > 0 && period != 3) ...[
-        gap,
-        card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          txt('$statType趋势', 17, ink, true),
-          gap,
-          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            for (int i = 1;
-                i <= (period == 2 ? 12 : end.difference(start).inDays);
-                i++)
-              Expanded(
-                  child: Tooltip(
-                      message:
-                          '$i${period == 2 ? "月" : "日"}  ¥${fmt(trend[i] ?? 0)}',
-                      child: Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 1),
-                          height: 2 +
-                              90 *
-                                  (trend[i] ?? 0) /
-                                  trend.values.reduce(math.max),
-                          decoration: BoxDecoration(
-                              color: tone(1),
-                              borderRadius: BorderRadius.circular(6)))))
+          Row(children: [
+            IconButton(
+                onPressed: period == 3 ? null : () => move(-1),
+                icon: const Icon(Icons.chevron_left, color: gray)),
+            Expanded(
+                child: Center(
+                    child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: txt(title, period == 1 || period == 2 ? 15 : 13,
+                            ink, true)))),
+            IconButton(
+                onPressed: period == 3 ? null : () => move(1),
+                icon: const Icon(Icons.chevron_right, color: gray))
           ]),
-          txt(period == 2 ? '1月 — 12月' : '${day(start)} 起 · 按天', 12, gray)
-        ]))
-      ]
-    ]);
+          card(
+              Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  child: Row(children: [
+                    for (final e in totals) ...[
+                      if (e != totals.first)
+                        Container(
+                            width: 1,
+                            height: 30,
+                            color: const Color(0xffeeeeef)),
+                      Expanded(
+                          child: Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 4),
+                              child: Column(children: [
+                                txt(e.$1, 12, gray),
+                                const SizedBox(height: 3),
+                                FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: txt(price(e.$2), 14, e.$3, true))
+                              ])))
+                    ]
+                  ])),
+              p: 7),
+          gap,
+          card(Column(children: [
+            Row(children: [
+              Expanded(
+                  child: FittedBox(
+                      alignment: Alignment.centerLeft,
+                      fit: BoxFit.scaleDown,
+                      child: txt('$statType分类构成', 14, ink, true))),
+              SizedBox(
+                  width: 118,
+                  child: pill(
+                      [expense, income],
+                      statType == expense ? 0 : 1,
+                      (i) =>
+                          refresh(() => statType = i == 0 ? expense : income),
+                      compact: true))
+            ]),
+            if (sum == 0)
+              Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: txt('该时段暂无$statType', 13, gray))
+            else ...[
+              SizedBox(
+                  height: 182,
+                  width: double.infinity,
+                  child: CustomPaint(
+                      painter: Ring(weights, [for (final c in cats) c.$1]),
+                      child: Center(
+                          child: SizedBox(
+                              width: 82,
+                              child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    txt(statType, 11.5, gray),
+                                    FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: txt(price(sum), 14, ink, true))
+                                  ]))))),
+              for (int i = 0; i < cats.length; i++)
+                InkWell(
+                    onTap: () => lookup(cats[i].$3, cats[i].$1),
+                    child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 50),
+                        child: Row(children: [
+                          SizedBox(
+                              width: 38,
+                              child: Text(emoji(cats[i].$1),
+                                  style: const TextStyle(
+                                      fontSize: 20,
+                                      fontFamily: 'Noto Color Emoji'))),
+                          Expanded(
+                              child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                Row(children: [
+                                  Flexible(
+                                      child: Text(cats[i].$1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w600,
+                                              color: ink))),
+                                  const SizedBox(width: 5),
+                                  txt('${(weights[i] * 100).toStringAsFixed(2)}%',
+                                      11, gray)
+                                ]),
+                                const SizedBox(height: 9),
+                                LinearProgressIndicator(
+                                    value: weights[i],
+                                    minHeight: 5,
+                                    color: tone(i),
+                                    backgroundColor: bg,
+                                    borderRadius: BorderRadius.circular(8))
+                              ])),
+                          const SizedBox(width: 10),
+                          SizedBox(
+                              width: 84,
+                              child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: txt(
+                                            price(cats[i].$2), 13, ink, true)),
+                                    const SizedBox(height: 3),
+                                    txt('${cats[i].$3.length}笔', 11, gray)
+                                  ])),
+                          const Icon(Icons.chevron_right, color: gray, size: 15)
+                        ])))
+            ]
+          ])),
+          if (sum > 0 && period != 3) ...[
+            gap,
+            card(
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              txt('$statType趋势', 14, ink, true),
+              gap,
+              Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                for (int i = 1;
+                    i <= (period == 2 ? 12 : end.difference(start).inDays);
+                    i++)
+                  Expanded(
+                      child: Tooltip(
+                          message:
+                              '$i${period == 2 ? "月" : "日"}  ¥${fmt(trend[i] ?? 0)}',
+                          child: Container(
+                              margin: const EdgeInsets.symmetric(horizontal: 1),
+                              height: 2 +
+                                  90 *
+                                      (trend[i] ?? 0) /
+                                      trend.values.reduce(math.max),
+                              decoration: BoxDecoration(
+                                  color: tone(1),
+                                  borderRadius: BorderRadius.circular(6)))))
+              ]),
+              txt(period == 2 ? '1月 — 12月' : '${day(start)} 起 · 按天', 12, gray)
+            ]))
+          ]
+        ]);
   }
 }
 
@@ -386,25 +518,111 @@ Color tone(int i) => const [
 
 class Ring extends CustomPainter {
   final List<double> weights;
-  Ring(this.weights);
+  final List<String> names;
+  Ring(this.weights, this.names);
   @override
   void paint(Canvas canvas, Size size) {
-    double a = -math.pi / 2;
+    final center = size.center(Offset.zero);
+    final radius = math.min(72.0, size.width * .24);
+    final stroke = radius * .31;
+    final bounds = Rect.fromCircle(center: center, radius: radius - stroke / 2);
+    final pins = <(int, Offset)>[];
+    double angle = -math.pi / 2;
     for (int i = 0; i < weights.length; i++) {
       final sweep = weights[i] * 2 * math.pi;
+      final gap = weights.length == 1 ? 0.0 : math.min(.009, sweep * .08);
       canvas.drawArc(
-          (Offset.zero & size).deflate(15),
-          a,
-          sweep,
+          bounds,
+          angle + gap / 2,
+          sweep - gap,
           false,
           Paint()
             ..color = tone(i)
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 28);
-      a += sweep;
+            ..strokeWidth = stroke);
+      if (i < 6)
+        pins.add((
+          i,
+          Offset.fromDirection(
+              weights.length == 1 ? 0 : angle + sweep / 2, radius + 2)
+        ));
+      angle += sweep;
+    }
+    // Separate each side vertically, leaving space for small neighbouring slices.
+    for (final side in [-1, 1]) {
+      final group = pins.where((p) => (p.$2.dx < 0 ? -1 : 1) == side).toList()
+        ..sort((a, b) => a.$2.dy.compareTo(b.$2.dy));
+      double last = -120;
+      for (int j = 0; j < group.length; j++) {
+        final (i, point) = group[j];
+        final y = (point.dy * 1.16)
+            .clamp(
+                math.max(-82.0, last + 17), 82.0 - 17 * (group.length - 1 - j))
+            .toDouble();
+        last = y;
+        final edge = center + Offset(side * (radius + 8), y);
+        final path = Path()
+          ..moveTo(center.dx + point.dx, center.dy + point.dy)
+          ..lineTo(center.dx + point.dx * 1.07, center.dy + y)
+          ..lineTo(edge.dx, edge.dy);
+        canvas.drawPath(
+            path,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..color = tone(i)
+              ..strokeWidth = .85);
+        final text = TextPainter(
+            text: TextSpan(
+                style: const TextStyle(
+                    fontFamily: 'Roboto',
+                    color: ink,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w600),
+                children: [
+                  TextSpan(text: names[i]),
+                  TextSpan(
+                      text: ' ${(weights[i] * 100).toStringAsFixed(2)}%',
+                      style: const TextStyle(
+                          color: gray, fontWeight: FontWeight.normal))
+                ]),
+            textDirection: TextDirection.ltr,
+            maxLines: 1)
+          ..layout();
+        final space = center.dx - radius - 10;
+        final scale = math.min(1.0, space / text.width);
+        if (scale >= .78) {
+          canvas.save();
+          canvas.translate(edge.dx + (side > 0 ? 2 : -2 - text.width * scale),
+              edge.dy - text.height * scale / 2);
+          canvas.scale(scale);
+          text.paint(canvas, Offset.zero);
+          canvas.restore();
+        } else {
+          final short = TextPainter(
+              text: TextSpan(
+                  text:
+                      '${names[i]}\n${(weights[i] * 100).toStringAsFixed(1)}%',
+                  style: const TextStyle(
+                      fontFamily: 'Roboto',
+                      fontSize: 8,
+                      height: 1,
+                      color: ink)),
+              textDirection: TextDirection.ltr,
+              maxLines: 2,
+              ellipsis: '…')
+            ..layout(maxWidth: space);
+          short.paint(
+              canvas,
+              Offset(edge.dx + (side > 0 ? 2 : -2 - short.width),
+                  edge.dy - short.height / 2));
+          short.dispose();
+        }
+        text.dispose();
+      }
     }
   }
 
   @override
-  bool shouldRepaint(Ring old) => !listEquals(weights, old.weights);
+  bool shouldRepaint(Ring old) =>
+      !listEquals(weights, old.weights) || !listEquals(names, old.names);
 }
