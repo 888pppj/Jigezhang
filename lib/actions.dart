@@ -404,6 +404,17 @@ extension Actions on Screen {
     return ListView(padding: const EdgeInsets.all(16), children: [
       card(Column(children: [
         link(Icons.book_outlined, '账本管理', chooseBook),
+        ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+            leading: const Icon(Icons.system_update_outlined, color: blue),
+            title: const Text('检查更新'),
+            subtitle: const Text('当前版本 1.0.1 · 浏览器查看最新版',
+                style: TextStyle(fontSize: 12, color: gray)),
+            trailing: const Icon(Icons.open_in_new, size: 18),
+            onTap: () => guard(() async {
+                  if (await bridge.invokeMethod<bool>('openReleases') != true)
+                    tip('未能打开下载页，请检查浏览器设置');
+                })),
         link(Icons.category_outlined, '分类管理', manage),
         link(Icons.tune, '自动分类规则', rulesPage),
         link(Icons.lock_outline, settings['lock'] == true ? '关闭应用锁' : '启用应用锁',
@@ -443,13 +454,13 @@ extension Actions on Screen {
         }),
       ])),
       gap,
-      card(link(Icons.info_outline, '关于记个账 · 1.0.0', () async {
+      card(link(Icons.info_outline, '关于记个账 · 1.0.1', () async {
         final license = await rootBundle.loadString('LICENSE-BeeCount.txt');
         if (!mounted) return;
         showAboutDialog(
             context: context,
             applicationName: '记个账',
-            applicationVersion: '1.0.0 · 本地版',
+            applicationVersion: '1.0.1 · 本地版',
             applicationLegalese:
                 '基于 BeeCount 4.1.1\n© 2024-2026 sunxiao (TNT-Likely)',
             children: [SelectableText(license)]);

@@ -26,11 +26,11 @@ Widget txt(String s,
         style: TextStyle(
             fontSize: size,
             color: color,
-            fontWeight: bold ? FontWeight.w700 : FontWeight.w400));
-Widget card(Widget child, {double p = 16}) => Container(
+            fontWeight: bold ? FontWeight.w600 : FontWeight.w400));
+Widget card(Widget child, {double p = 13}) => Container(
     padding: EdgeInsets.all(p),
     decoration: BoxDecoration(
-        color: Colors.white, borderRadius: BorderRadius.circular(20)),
+        color: Colors.white, borderRadius: BorderRadius.circular(16)),
     child: child);
 String emoji(String s) {
   for (final e in {
@@ -79,6 +79,13 @@ class Personal extends StatelessWidget {
           colorScheme: ColorScheme.fromSeed(
               seedColor: blue, primary: blue, surface: Colors.white),
           scaffoldBackgroundColor: bg,
+          iconButtonTheme: const IconButtonThemeData(
+              style: ButtonStyle(iconSize: WidgetStatePropertyAll(20))),
+          navigationBarTheme: const NavigationBarThemeData(
+              iconTheme: WidgetStatePropertyAll(IconThemeData(size: 21))),
+          listTileTheme: const ListTileThemeData(
+              titleTextStyle: TextStyle(fontSize: 14, color: ink),
+              iconColor: gray),
           appBarTheme: const AppBarTheme(
               backgroundColor: bg, surfaceTintColor: Colors.transparent),
           dividerColor: bg,
@@ -244,7 +251,7 @@ class Screen extends State<Home> with WidgetsBindingObserver {
     final b = preview?.first;
     return Container(
         margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-        padding: const EdgeInsets.fromLTRB(16, 4, 6, 4),
+        padding: const EdgeInsets.fromLTRB(16, 0, 2, 0),
         decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(28),
@@ -271,6 +278,7 @@ class Screen extends State<Home> with WidgetsBindingObserver {
                 Expanded(
                     child: TextField(
                         controller: input,
+                        style: const TextStyle(fontSize: 14),
                         maxLength: 180,
                         enabled: !busy,
                         onChanged: (_) => setState(() {}),
@@ -278,9 +286,15 @@ class Screen extends State<Home> with WidgetsBindingObserver {
                         textInputAction: TextInputAction.send,
                         decoration: const InputDecoration(
                             counterText: '',
+                            hintStyle: TextStyle(color: gray, fontSize: 14),
                             hintText: '记一笔，例如 咖啡9元',
                             border: InputBorder.none))),
                 IconButton.filled(
+                    style: IconButton.styleFrom(
+                        minimumSize: const Size.square(34),
+                        iconSize: 19,
+                        padding: EdgeInsets.zero,
+                        tapTargetSize: MaterialTapTargetSize.padded),
                     onPressed:
                         busy ? null : () => s.isEmpty ? manual() : submit(),
                     icon: Icon(s.isEmpty ? Icons.add : Icons.arrow_upward))
@@ -301,78 +315,85 @@ class Screen extends State<Home> with WidgetsBindingObserver {
                         if (await verify()) setState(() => locked = false);
                       }),
                   child: const Text('解锁记个账'))));
-    return Scaffold(
-        body: Container(
-            decoration: BoxDecoration(
-                gradient: tab == 1
-                    ? const LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Color(0xffeaf3ff), bg],
-                        stops: [0, .55])
-                    : null),
-            child: SafeArea(
-                bottom: false,
-                child: Column(children: [
-                  Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 10),
-                      child: Row(children: [
-                        if (tab == 1)
-                          IconButton(
-                              icon: const Icon(Icons.arrow_back),
-                              onPressed: () => setState(() => tab = 0)),
-                        if (tab == 0)
-                          IconButton(
-                              onPressed: () => setState(() => tab = 2),
-                              icon: const Icon(Icons.menu, color: gray)),
-                        Expanded(
-                            child: txt(['记个账', '收支统计', '我的'][tab], 23,
-                                tab == 1 ? blue : ink, true)),
-                        ConstrainedBox(
-                            constraints: BoxConstraints(
-                                maxWidth:
-                                    MediaQuery.sizeOf(context).width * .43),
-                            child: TextButton.icon(
-                                onPressed: () => guard(chooseBook),
-                                style: TextButton.styleFrom(
-                                    backgroundColor: Colors.white),
-                                label:
-                                    Text(book, overflow: TextOverflow.ellipsis),
-                                icon: const Icon(Icons.expand_more)))
-                      ])),
-                  if (busy) const LinearProgressIndicator(minHeight: 2),
-                  Expanded(
-                      child: tab == 0
-                          ? home()
-                          : tab == 1
-                              ? stats()
-                              : profile()),
-                  if (tab == 0) composer(),
-                ]))),
-        bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
-            ? null
-            : SafeArea(
-                child: NavigationBar(
-                    backgroundColor: bg,
-                    indicatorColor: Colors.white,
-                    height: 62,
-                    selectedIndex: tab,
-                    labelBehavior:
-                        NavigationDestinationLabelBehavior.alwaysHide,
-                    onDestinationSelected: (i) {
-                      FocusScope.of(context).unfocus();
-                      setState(() {
-                        tab = i;
-                        if (i == 1) period = 1;
-                      });
-                    },
-                    destinations: const [
-                    NavigationDestination(
-                        icon: Icon(Icons.home_outlined), label: '记录'),
-                    NavigationDestination(
-                        icon: Icon(Icons.donut_large), label: '统计'),
-                    NavigationDestination(
-                        icon: Icon(Icons.face_outlined), label: '我的')
-                  ])));
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark,
+        child: Scaffold(
+            body: Container(
+                decoration: BoxDecoration(
+                    gradient: tab == 1
+                        ? const LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Color(0xffeaf3ff), bg],
+                            stops: [0, .55])
+                        : null),
+                child: SafeArea(
+                    bottom: false,
+                    child: Column(children: [
+                      Padding(
+                          padding: const EdgeInsets.fromLTRB(6, 4, 16, 2),
+                          child: Row(children: [
+                            if (tab == 1)
+                              IconButton(
+                                  icon: const Icon(Icons.arrow_back),
+                                  onPressed: () => setState(() => tab = 0)),
+                            if (tab == 0)
+                              IconButton(
+                                  onPressed: () => setState(() => tab = 2),
+                                  icon: const Icon(Icons.menu, color: gray)),
+                            Expanded(
+                                child: txt(['记个账', '收支统计', '我的'][tab], 19,
+                                    tab == 1 ? blue : ink, true)),
+                            ConstrainedBox(
+                                constraints: BoxConstraints(
+                                    maxWidth:
+                                        MediaQuery.sizeOf(context).width * .43),
+                                child: TextButton.icon(
+                                    onPressed: () => guard(chooseBook),
+                                    style: TextButton.styleFrom(
+                                        textStyle:
+                                            const TextStyle(fontSize: 13),
+                                        minimumSize: const Size(60, 32),
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 10),
+                                        backgroundColor: Colors.white),
+                                    label: Text(book,
+                                        overflow: TextOverflow.ellipsis),
+                                    icon: const Icon(Icons.expand_more)))
+                          ])),
+                      if (busy) const LinearProgressIndicator(minHeight: 2),
+                      Expanded(
+                          child: tab == 0
+                              ? home()
+                              : tab == 1
+                                  ? stats()
+                                  : profile()),
+                      if (tab == 0) composer(),
+                    ]))),
+            bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
+                ? null
+                : SafeArea(
+                    child: NavigationBar(
+                        backgroundColor: bg,
+                        indicatorColor: Colors.white,
+                        height: 54,
+                        selectedIndex: tab,
+                        labelBehavior:
+                            NavigationDestinationLabelBehavior.alwaysHide,
+                        onDestinationSelected: (i) {
+                          FocusScope.of(context).unfocus();
+                          setState(() {
+                            tab = i;
+                            if (i == 1) period = 1;
+                          });
+                        },
+                        destinations: const [
+                        NavigationDestination(
+                            icon: Icon(Icons.home_outlined), label: '记录'),
+                        NavigationDestination(
+                            icon: Icon(Icons.donut_large), label: '统计'),
+                        NavigationDestination(
+                            icon: Icon(Icons.face_outlined), label: '我的')
+                      ]))));
   }
 }

@@ -2,17 +2,22 @@ part of 'main.dart';
 
 extension Pages on Screen {
   Widget item(Bill b, {bool pop = false}) => ListTile(
+      dense: true,
+      minLeadingWidth: 32,
+      horizontalTitleGap: 10,
+      minVerticalPadding: 13,
+      minTileHeight: 58,
       contentPadding: EdgeInsets.zero,
-      leading:
-          CircleAvatar(backgroundColor: bg, child: txt(emoji(b.label), 20)),
-      title: txt(b.name, 16, ink, true),
+      leading: CircleAvatar(
+          radius: 16, backgroundColor: bg, child: txt(emoji(b.label), 16)),
+      title: txt(b.name, 14, ink),
       subtitle: Text('${b.time.toString().substring(11, 16)}  |  ${b.note}',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(color: gray, fontSize: 13)),
+          style: const TextStyle(color: gray, fontSize: 11.5)),
       trailing: txt(
           '${b.type == expense ? "−" : b.type == income ? "+" : ""}¥${fmt(b.value)}',
-          16,
+          14,
           b.type == income
               ? orange
               : b.type == expense
@@ -103,7 +108,7 @@ extension Pages on Screen {
     return ListView.builder(
         key: ValueKey('$book${date.month}${date.year}'),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
         itemCount: 2 + days.length,
         itemBuilder: (c, i) {
           if (i == 0)
@@ -112,7 +117,8 @@ extension Pages on Screen {
               Row(children: [
                 InkWell(
                     onTap: () => calendar(),
-                    child: txt('${date.year}年${date.month}月 ﹀', 17, ink, true)),
+                    child:
+                        txt('${date.year}年${date.month}月 ﹀', 14, ink, false)),
                 const Spacer(),
                 IconButton(
                     onPressed: () => shift(-1),
@@ -121,28 +127,28 @@ extension Pages on Screen {
                     onPressed: () => shift(1),
                     icon: const Icon(Icons.chevron_right))
               ]),
-              txt('▎月支出', 14, blue, true),
+              txt('▎月支出', 11.5, blue),
               Row(children: [
                 Expanded(
                     child: FittedBox(
                         alignment: Alignment.centerLeft,
                         fit: BoxFit.scaleDown,
-                        child: txt('¥ ${fmt(out)}', 30, ink, true))),
+                        child: txt('¥ ${fmt(out)}', 23, ink, true))),
                 IconButton(
                     onPressed: () => guard(() async {
                           await db.set('hidden', !hidden);
                           refresh(() => hidden = !hidden);
                         }),
                     icon: Icon(hidden ? Icons.visibility_off : Icons.visibility,
-                        color: gray, size: 18)),
+                        color: gray, size: 15)),
                 IconButton(
                     onPressed: () => refresh(() {
                           tab = 1;
                           period = 1;
                         }),
-                    icon: const Icon(Icons.donut_large, color: blue, size: 38))
+                    icon: const Icon(Icons.donut_large, color: blue, size: 27))
               ]),
-              gap,
+              const SizedBox(height: 5),
               Row(children: [
                 for (final e in [
                   ('月收入', inc, orange),
@@ -152,16 +158,16 @@ extension Pages on Screen {
                       child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                        txt('▎${e.$1}', 13, e.$3, true),
-                        txt('¥ ${fmt(e.$2)}', 17, ink, true)
+                        txt('▎${e.$1}', 11.5, e.$3),
+                        txt('¥ ${fmt(e.$2)}', 14, ink, false)
                       ]))
               ])
             ]));
           if (i == 1)
             return Column(children: [
-              gap,
+              const SizedBox(height: 5),
               Row(children: [
-                txt('记录明细', 18, ink, true),
+                txt('记录明细', 15, ink, true),
                 const Spacer(),
                 IconButton(
                     onPressed: () => lookup(records, '全部记录'),
@@ -180,7 +186,7 @@ extension Pages on Screen {
               padding: const EdgeInsets.only(bottom: 12),
               child: card(Column(children: [
                 Row(children: [
-                  txt('${d.month}月${d.day}日  周${"一二三四五六日"[d.weekday - 1]}', 14,
+                  txt('${d.month}月${d.day}日  周${"一二三四五六日"[d.weekday - 1]}', 13,
                       ink, true),
                   const Spacer(),
                   Flexible(
@@ -188,7 +194,7 @@ extension Pages on Screen {
                           fit: BoxFit.scaleDown,
                           child: txt(
                               '支 ${fmt(total(list, expense))}  |  收 ${fmt(total(list, income))}',
-                              13,
+                              11,
                               gray)))
                 ]),
                 for (final b in list) ...[
