@@ -6,10 +6,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'ledger.dart';
+import 'updater.dart';
 import 'storage.dart';
 import 'files.dart';
 import 'upstream/month_range.dart';
 part 'pages.dart';
+part 'update_dialog.dart';
 part 'statistics.dart';
 part 'compact.dart';
 part 'actions.dart';
@@ -92,6 +94,8 @@ class Screen extends State<Home> with WidgetsBindingObserver {
     if (mounted) setState(fn);
   }
 
+  UpdateClient updater = UpdateClient();
+  bool checkingUpdate = false, manualUpdateRequested = false;
   late Directory dir;
   late Ledger db;
   var all = <Bill>[];
@@ -138,6 +142,7 @@ class Screen extends State<Home> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    updater.cancel();
     input.dispose();
     if (opened) db.close();
     super.dispose();
@@ -166,6 +171,7 @@ class Screen extends State<Home> with WidgetsBindingObserver {
               day(backups().first.lastModifiedSync()) != day(DateTime.now()))) {
         await guard(snapshot);
       }
+      checkAtStartup();
     } catch (e) {
       setState(() => error = '账本打开失败，请重启应用。请勿卸载或清除数据。');
     }
@@ -304,7 +310,11 @@ class Screen extends State<Home> with WidgetsBindingObserver {
           body: Center(
               child: FilledButton(
                   onPressed: () => guard(() async {
-                        if (await verify()) setState(() => locked = false);
+                        if (await verify()) {
+                          setState(() => locked = false);
+                          WidgetsBinding.instance
+                              .addPostFrameCallback((_) => checkAtStartup());
+                        }
                       }),
                   child: const Text('解锁记个账'))));
     return AnnotatedRegion<SystemUiOverlayStyle>(

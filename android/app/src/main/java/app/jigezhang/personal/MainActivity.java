@@ -15,16 +15,8 @@ public class MainActivity extends FlutterActivity {
     @Override public void configureFlutterEngine(FlutterEngine engine){
         super.configureFlutterEngine(engine);
         new MethodChannel(engine.getDartExecutor().getBinaryMessenger(),"personal").setMethodCallHandler((call,r)->{
-            if(call.method.equals("openReleases")){
-                try {
-                    Intent page = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
-                        "https://github.com/888pppj/Jigezhang/releases/latest"));
-                    page.addCategory(Intent.CATEGORY_BROWSABLE);
-                    startActivity(page);
-                    r.success(true);
-                } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
-                    r.success(false);
-                }
+            if(call.method.equals("installUpdate")){
+                UpdateInstaller.open(this,call.argument("digest"),call.argument("version"),r);
                 return;
             }
             if(call.method.equals("dir")){r.success(getFilesDir().getPath());return;}

@@ -6,8 +6,8 @@ android {
   applicationId 'app.jigezhang.personal'
   minSdk 23
   targetSdk 36
-  versionCode 5
-  versionName '1.0.4'
+  versionCode 6
+  versionName '1.0.5'
   ndk { abiFilters 'arm64-v8a' }
  }
  signingConfigs {
@@ -25,6 +25,7 @@ android {
 }
 def engine = '1.0.0-e672b006cb34c921db85b8e2f482ed3144a4574b'
 dependencies {
+ implementation "androidx.core:core:1.13.1"
  implementation "io.flutter:flutter_embedding_release:$engine"
  implementation "io.flutter:arm64_v8a_release:$engine"
 }

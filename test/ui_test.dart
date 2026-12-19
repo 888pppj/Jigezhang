@@ -4,16 +4,40 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jigezhang/main.dart';
+import 'package:jigezhang/updater.dart';
+
+import 'updater_test.dart' show fixture;
+
+class FakeUpdater extends UpdateClient {
+  int count = 0;
+  @override
+  Future<UpdateRelease?> latest({String installed = currentVersion}) async {
+    count++;
+    return count == 1
+        ? null
+        : UpdateRelease.parse(fixture(), installed: '1.0.5');
+  }
+
+  int downloads = 0;
+  @override
+  Future<void> download(
+      UpdateRelease r, Directory dir, void Function(int) progress) async {
+    downloads++;
+    if (downloads == 1) throw const SocketException('offline');
+    progress(100);
+  }
+}
 
 void main() {
   testWidgets('小屏离线录入、统计与账单管理', (t) async {
     final dir =
         await t.runAsync(() => Directory.systemTemp.createTemp('jg-ui-'));
-    int opens = 0;
+    final client = FakeUpdater();
+    int installs = 0;
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(bridge, (call) async {
-      if (call.method == 'openReleases') opens++;
+      if (call.method == 'installUpdate') return ++installs > 1;
       return call.method == 'dir' ? dir!.path : true;
     });
     t.view.physicalSize = const Size(360, 780);
@@ -53,10 +77,38 @@ void main() {
     await t.tap(find.byIcon(Icons.face_outlined));
     await t.pumpAndSettle();
     expect(find.text('导入咔皮 Excel 或 CSV'), findsOneWidget);
-    expect(opens, 0);
+    t.state<Screen>(find.byType(Home)).updater = client;
     await t.tap(find.text('检查更新'));
     await t.pumpAndSettle();
-    expect(opens, 1);
+    expect(client.count, 1);
+    expect(find.text('已是最新版本'), findsOneWidget);
+    await t.tap(find.text('检查更新'));
+    await t.pumpAndSettle();
+    expect(find.text('新版说明'), findsOneWidget);
+    await t.tap(find.text('稍后'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('检查更新'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('立即更新'));
+    await t.pumpAndSettle();
+    expect(find.text('下载失败，请检查网络或存储空间'), findsOneWidget);
+    await t.tap(find.text('重试'));
+    await until(find.text('请解锁后重新检查更新'));
+    expect(installs, 0);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.tap(find.text('重试'));
+    await until(find.text('继续安装'));
+    await t.pumpAndSettle();
+    expect(installs, 1);
+    await t.tap(find.text('继续安装'));
+    for (int i = 0; i < 60 && installs < 2; i++) {
+      await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 60)));
+      await t.pump();
+    }
+    expect(installs, 2);
+    await t.pumpAndSettle();
+    expect(find.text('新版说明'), findsNothing);
     await t.pumpWidget(const SizedBox.shrink());
     await t.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 400)));

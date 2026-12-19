@@ -427,13 +427,8 @@ extension Actions on Screen {
           Compact.group([
             link(Icons.book_outlined, '账本管理', chooseBook),
             Compact.menu(
-                Icons.system_update_outlined,
-                '检查更新',
-                () => guard(() async {
-                      if (await bridge.invokeMethod<bool>('openReleases') !=
-                          true) tip('未能打开下载页，请检查浏览器设置');
-                    }),
-                note: '当前版本 1.0.4 · 浏览器查看最新版'),
+                Icons.system_update_outlined, '检查更新', () => checkUpdates(),
+                note: '当前版本 $currentVersion · 应用内更新'),
             link(Icons.category_outlined, '分类管理', manage),
             link(Icons.tune, '自动分类规则', rulesPage),
             link(Icons.lock_outline,
@@ -474,14 +469,14 @@ extension Actions on Screen {
           ]),
           Compact.sectionGap,
           Compact.group([
-            link(Icons.info_outline, '关于记个账 · 1.0.4', () async {
+            link(Icons.info_outline, '关于记个账 · $currentVersion', () async {
               final license =
                   await rootBundle.loadString('LICENSE-BeeCount.txt');
               if (!mounted) return;
               showAboutDialog(
                   context: context,
                   applicationName: '记个账',
-                  applicationVersion: '1.0.4 · 本地版',
+                  applicationVersion: '$currentVersion · 本地版',
                   applicationLegalese:
                       '基于 BeeCount 4.1.1\n© 2024-2026 sunxiao (TNT-Likely)',
                   children: [SelectableText(license, style: Compact.body)]);
