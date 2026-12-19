@@ -1,0 +1,26 @@
+name: jigezhang
+description: Personal offline edition of BeeCount
+publish_to: none
+version: 1.0.0+1
+environment:
+  sdk: '>=3.6.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  drift: 2.24.0
+  sqlite3: 2.7.4
+  excel: 4.0.6
+  archive: 3.6.1
+  xml: ^6.5.0
+  csv: 6.0.0
+  crypto: ^3.0.6
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true
+  assets:
+    - LICENSE-BeeCount.txt
+    - assets/
