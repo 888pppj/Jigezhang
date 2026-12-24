@@ -162,10 +162,10 @@ extension Actions on Screen {
                             title: Text(b.cat.isEmpty ? '选择分类' : b.label),
                             trailing: Compact.chevron,
                             onTap: () async {
-                              var s =
-                                  await pick('分类', ['＋ 新分类', ...categories]);
-                              if (s == '＋ 新分类') s = await prompt('分类，如 餐饮/咖啡');
-                              if (s != null) {
+                              final s = await chooseCategory(
+                                  current: b.label.replaceAll(' / ', '/'),
+                                  allowNew: true);
+                              if (s != null && c.mounted) {
                                 final labels = s.split('/');
                                 update(() {
                                   b.cat = labels.first;
@@ -357,12 +357,10 @@ extension Actions on Screen {
 
   Future<void> manage() async {
     final list = categories;
-    final name = await pick('分类管理', ['＋ 新分类', ...list]);
+    final name = await chooseCategory(title: "分类管理", allowNew: true);
     if (name == null) return;
-    if (name == '＋ 新分类') {
-      final s = await prompt('一级分类/二级分类');
-      if (s != null && !list.contains(s))
-        await db.set('categories', [s, ...list]);
+    if (!list.contains(name)) {
+      await db.set('categories', [name, ...list]);
     } else {
       final op = await pick(name, ['置顶', '重命名', '合并到其他分类']);
       if (op == null) return;
@@ -371,8 +369,8 @@ extension Actions on Screen {
         await db.set('categories', [name, ...list]);
       } else {
         final to = op == '重命名'
-            ? await prompt('新分类名称', name)
-            : await pick('合并到', list.where((s) => s != name).toList());
+            ? await categoryName(context, name)
+            : await chooseCategory(title: "合并到", exclude: name);
         if (to == null || to == name || to.startsWith('/')) return;
         final changed = all
             .where((b) => b.label.replaceAll(' / ', '/') == name)
@@ -410,7 +408,7 @@ extension Actions on Screen {
     if (t == '删除规则') {
       rules.remove(key);
     } else {
-      final cat = await pick('分类', categories);
+      final cat = await chooseCategory();
       if (cat == null) return;
       rules[key] = '$t|$cat';
     }

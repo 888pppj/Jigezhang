@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:crypto/crypto.dart';
 
-const currentVersion = '1.0.5';
+const currentVersion = '1.0.6';
 const repository = '888pppj/Jigezhang';
 
 bool newer(String candidate, String installed) {

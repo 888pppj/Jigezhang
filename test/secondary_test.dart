@@ -57,7 +57,8 @@ void main() {
     expect(find.byType(AlertDialog), findsOneWidget);
     await close();
     await open('分类管理', 'categories103');
-    await open(state.categories.first, 'category103');
+    await open(state.categories.first.split('/').first, '展开一级分类');
+    await open(state.categories.first.split('/').last, 'category103');
     await open('合并到其他分类', 'merge103');
     await close();
     await open('自动分类规则', 'rules103');
@@ -67,7 +68,7 @@ void main() {
     await close();
     await open('本地备份（最近7份）', 'backup103');
     await close();
-    await open('关于记个账 · 1.0.5', 'about105');
+    await open('关于记个账 · 1.0.6', 'about106');
     for (int i = 0;
         i < 30 && find.byType(SelectableText).evaluate().isEmpty;
         i++) {
@@ -76,7 +77,7 @@ void main() {
       await frame();
     }
     expect(find.byType(SelectableText), findsWidgets);
-    await frame('about105');
+    await frame('about106');
     await close();
     final bill = Bill(
         time: DateTime(2026, 12, 18, 9, 30),
@@ -85,6 +86,42 @@ void main() {
         note: '咖啡9元');
     state.edit(bill, existing: true);
     await frame('edit103');
+    await open('餐饮', '选择支出分类');
+    final sheet = t.widget<CategorySheet>(find.byType(CategorySheet));
+    expect(sheet.paths, containsAll(['餐饮', '餐饮/咖啡']));
+    expect(sheet.paths, isNot(contains('工资')));
+    expect(sheet.paths, isNot(contains('奖金')));
+    await open('餐饮', '展开餐饮');
+    expect(find.text('✓ 只选餐饮'), findsOneWidget);
+    await open('✓ 只选餐饮', '保留独立分类');
+    expect(bill.label, '餐饮');
+    await open('餐饮', '重新打开');
+    expect(
+        find.descendant(
+            of: find.byType(CategorySheet), matching: find.byType(TextField)),
+        findsNothing);
+    await open('餐饮', '展开选择');
+    await open('咖啡', '回填分类');
+    expect(bill.label, '餐饮 / 咖啡');
+    await open('餐饮 / 咖啡', '再次选择');
+    await open('新分类', '分级新增');
+    await t.enterText(find.byType(TextFormField).last, '甜品');
+    await open('保存', '校验空一级分类');
+    expect(find.textContaining('请填写一级分类'), findsOneWidget);
+    await t.enterText(
+        find
+            .descendant(
+                of: find.byType(AlertDialog),
+                matching: find.byType(TextFormField))
+            .first,
+        '餐饮');
+    await open('保存', '新分类回填');
+    expect(bill.label, '餐饮 / 甜品');
+    await open('餐饮 / 甜品', '未保存分类');
+    await open('餐饮', '查看草稿分类');
+    expect(find.text('✓ 甜品'), findsOneWidget);
+    await close();
+    expect(bill.label, '餐饮 / 甜品');
     await t.tap(find.byIcon(Icons.edit_calendar_outlined));
     await frame('date103');
     expect(find.byType(DatePickerDialog), findsOneWidget);
@@ -98,6 +135,35 @@ void main() {
     await open('更多信息', 'extra103');
     await close();
     t.view.physicalSize = const Size(320, 640);
+    state.all = [
+      Bill(time: bill.time, cat: '交通', sub: '地铁'),
+      bill,
+      bill,
+      Bill(time: bill.time, cat: '其他收入', sub: '报销', type: income),
+      for (final parent in ['经营收入', '职业收入', '母婴', '宠物', '保险理财', '工资', '奖金'])
+        Bill(time: bill.time, cat: parent, sub: '旧记录')
+    ];
+    final selection = state.chooseCategory(current: '经营收入/旧记录');
+    await frame('全部分类');
+    final paths = t.widget<CategorySheet>(find.byType(CategorySheet)).paths;
+    expect(paths.where((s) => s.endsWith('/旧记录')), isEmpty);
+    expect(state.records.where((b) => b.sub == '旧记录'), hasLength(7));
+    expect(paths.take(3), ['交通/地铁', '餐饮/甜品', '其他收入/报销']);
+    expect(find.text('餐饮'), findsOneWidget);
+    expect(find.text('甜品'), findsNothing);
+    expect(find.text('报销'), findsNothing);
+    await open('餐饮', '展开');
+    expect(find.text('甜品'), findsOneWidget);
+    expect(find.text('咖啡'), findsOneWidget);
+    await open('交通', '切换大类');
+    expect(find.text('甜品'), findsNothing);
+    expect(find.text('地铁'), findsOneWidget);
+    await open('交通', '收起');
+    expect(find.text('地铁'), findsNothing);
+    await open('其他收入', '展开收入分类');
+    await open('报销', '选择子类');
+    expect(await selection, '其他收入/报销');
+    state.all = [];
     state.lookup([bill], '全部记录');
     await frame('search103');
     await t.enterText(find.byType(TextField), '无结果');

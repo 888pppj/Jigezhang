@@ -15,6 +15,7 @@ part 'update_dialog.dart';
 part 'statistics.dart';
 part 'compact.dart';
 part 'actions.dart';
+part 'categories.dart';
 
 const blue = Color(0xff2860f5),
     orange = Color(0xffff8514),
